@@ -16,26 +16,29 @@ class ReceiverScreen extends StatefulWidget {
 class _ReceiverScreenState
     extends State<ReceiverScreen> {
 
-  String latestMessage =
-      "No Alerts Yet";
+  String receivedMessage =
+      "Waiting For SOS Alerts";
 
   @override
   void initState() {
 
     super.initState();
 
+    MqttService.connect();
+
     listenForMessages();
   }
 
   void listenForMessages() {
 
-    MqttService.client.updates!.listen((messages) {
+    MqttService.client.updates!
+        .listen((messages) {
 
       final recMess =
       messages[0].payload
       as MqttPublishMessage;
 
-      final payload =
+      final message =
 
       MqttPublishPayload
           .bytesToStringAsString(
@@ -45,7 +48,7 @@ class _ReceiverScreenState
 
       setState(() {
 
-        latestMessage = payload;
+        receivedMessage = message;
       });
 
       showDialog(
@@ -56,29 +59,15 @@ class _ReceiverScreenState
 
           return AlertDialog(
 
-            backgroundColor:
-            Colors.red.shade100,
-
-            shape:
-            RoundedRectangleBorder(
-
-              borderRadius:
-              BorderRadius.circular(20),
-            ),
-
             title: const Text(
-
               "🚨 EMERGENCY ALERT",
             ),
 
-            content: Text(
+            content:
+            SingleChildScrollView(
 
-              payload,
-
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight:
-                FontWeight.bold,
+              child: Text(
+                message,
               ),
             ),
 
@@ -109,89 +98,90 @@ class _ReceiverScreenState
 
       appBar: AppBar(
 
-        backgroundColor:
-        Colors.red,
+        backgroundColor: Colors.red,
 
         title: const Text(
           "SOS Receiver",
         ),
       ),
 
-      body: Center(
+      body: Padding(
 
-        child: Padding(
+        padding:
+        const EdgeInsets.all(20),
 
-          padding:
-          const EdgeInsets.all(20),
+        child: Column(
 
-          child: Column(
+          mainAxisAlignment:
+          MainAxisAlignment.center,
 
-            mainAxisAlignment:
-            MainAxisAlignment.center,
+          children: [
 
-            children: [
+            const Icon(
 
-              const Icon(
+              Icons.warning,
 
-                Icons.warning,
+              color: Colors.red,
 
-                size: 120,
+              size: 120,
+            ),
 
-                color: Colors.red,
+            const SizedBox(height: 30),
+
+            const Text(
+
+              "Waiting For SOS Alerts",
+
+              style: TextStyle(
+
+                fontSize: 28,
+
+                fontWeight:
+                FontWeight.bold,
               ),
+            ),
 
-              const SizedBox(height: 30),
+            const SizedBox(height: 40),
 
-              const Text(
+            Container(
 
-                "Waiting For SOS Alerts",
+              width: double.infinity,
 
-                style: TextStyle(
+              padding:
+              const EdgeInsets.all(20),
 
-                  fontSize: 28,
+              decoration: BoxDecoration(
 
-                  fontWeight:
-                  FontWeight.bold,
-                ),
-              ),
+                color:
+                Colors.white,
 
-              const SizedBox(height: 40),
+                borderRadius:
+                BorderRadius.circular(20),
 
-              Container(
+                boxShadow: [
 
-                padding:
-                const EdgeInsets.all(20),
+                  BoxShadow(
 
-                decoration:
-                BoxDecoration(
+                    color:
+                    Colors.black
+                        .withOpacity(0.1),
 
-                  color:
-                  Colors.red.shade50,
-
-                  borderRadius:
-                  BorderRadius.circular(20),
-                ),
-
-                child: Text(
-
-                  latestMessage,
-
-                  textAlign:
-                  TextAlign.center,
-
-                  style: const TextStyle(
-
-                    fontSize: 20,
-
-                    fontWeight:
-                    FontWeight.bold,
-
-                    color: Colors.red,
+                    blurRadius: 10,
                   ),
+                ],
+              ),
+
+              child: Text(
+
+                receivedMessage,
+
+                style: const TextStyle(
+
+                  fontSize: 18,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

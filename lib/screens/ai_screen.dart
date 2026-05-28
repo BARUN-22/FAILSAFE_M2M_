@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'package:geolocator/geolocator.dart';
+
 import '../services/text_preprocessing.dart';
 import '../services/api_service.dart';
 import '../services/mqtt_service.dart';
 
 class AiScreen extends StatefulWidget {
+
   const AiScreen({super.key});
 
   @override
@@ -31,12 +34,48 @@ class _AiScreenState
 
   bool isLoading = false;
 
+  Position? currentPosition;
+
   @override
   void initState() {
 
     super.initState();
 
     MqttService.connect();
+
+    getLocation();
+  }
+
+  Future<void> getLocation() async {
+
+    bool serviceEnabled;
+
+    LocationPermission permission;
+
+    serviceEnabled =
+    await Geolocator
+        .isLocationServiceEnabled();
+
+    if (!serviceEnabled) {
+
+      return;
+    }
+
+    permission =
+    await Geolocator
+        .checkPermission();
+
+    if (permission ==
+        LocationPermission.denied) {
+
+      permission =
+      await Geolocator
+          .requestPermission();
+    }
+
+    currentPosition =
+    await Geolocator
+        .getCurrentPosition();
   }
 
   Future<void> processMessage() async {
@@ -53,6 +92,7 @@ class _AiScreenState
             cleanedText);
 
     setState(() {
+
       isLoading = true;
     });
 
@@ -67,15 +107,46 @@ class _AiScreenState
       result["prediction"];
 
       confidence =
-          result["confidence"];
-
-      // SEND SOS
+      result["confidence"];
 
       if (prediction == "Emergency") {
 
-        MqttService.sendSOS(
+        String latitude =
 
-          "🚨 SOS ALERT: $originalText",
+            currentPosition?.latitude
+                .toString() ?? "0";
+
+        String longitude =
+
+            currentPosition?.longitude
+                .toString() ?? "0";
+
+        String mapLink =
+
+            "https://maps.google.com/?q="
+            "$latitude,$longitude";
+
+        String fullEmergencyMessage =
+
+            "🚨 EMERGENCY ALERT\n\n"
+
+            "Victim Message:\n"
+            "$originalText\n\n"
+
+            "Victim Location:\n"
+
+            "Latitude: $latitude\n"
+
+            "Longitude: $longitude\n\n"
+
+            "Open In Google Maps:\n"
+
+            "$mapLink";
+
+        print(fullEmergencyMessage);
+
+        MqttService.sendSOS(
+          fullEmergencyMessage,
         );
 
         showDialog(
@@ -88,6 +159,7 @@ class _AiScreenState
 
               shape:
               RoundedRectangleBorder(
+
                 borderRadius:
                 BorderRadius.circular(20),
               ),
@@ -97,7 +169,13 @@ class _AiScreenState
               ),
 
               content: Text(
-                "SOS Alert Sent Successfully\n\nMessage:\n$originalText",
+
+                "SOS Alert Sent Successfully\n\n"
+
+                    "Victim Message:\n"
+                    "$originalText\n\n"
+
+                    "Location Shared Successfully",
               ),
 
               actions: [
@@ -105,6 +183,7 @@ class _AiScreenState
                 TextButton(
 
                   onPressed: () {
+
                     Navigator.pop(context);
                   },
 
@@ -120,6 +199,7 @@ class _AiScreenState
     }
 
     setState(() {
+
       isLoading = false;
     });
   }
@@ -146,7 +226,9 @@ class _AiScreenState
           "AI Emergency Detection",
 
           style: TextStyle(
+
             color: Colors.black,
+
             fontWeight:
             FontWeight.bold,
           ),
@@ -172,7 +254,9 @@ class _AiScreenState
               "Enter Emergency Message",
 
               style: TextStyle(
+
                 fontSize: 24,
+
                 fontWeight:
                 FontWeight.bold,
               ),
@@ -234,6 +318,7 @@ class _AiScreenState
 
                   shape:
                   RoundedRectangleBorder(
+
                     borderRadius:
                     BorderRadius.circular(20),
                   ),
@@ -250,6 +335,7 @@ class _AiScreenState
                   "ANALYZE MESSAGE",
 
                   style: TextStyle(
+
                     color:
                     Colors.white,
 
@@ -313,6 +399,7 @@ class _AiScreenState
   }
 
   Widget infoCard(
+
       String title,
       String value,
       Color color,
@@ -335,6 +422,7 @@ class _AiScreenState
         boxShadow: [
 
           BoxShadow(
+
             color:
             Colors.black.withOpacity(0.05),
 
@@ -355,9 +443,12 @@ class _AiScreenState
             title,
 
             style: TextStyle(
+
               fontSize: 18,
+
               fontWeight:
               FontWeight.bold,
+
               color: color,
             ),
           ),
